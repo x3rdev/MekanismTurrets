@@ -44,6 +44,7 @@ public class LaserEntity extends Projectile {
     @Override
     public void tick() {
         super.tick();
+        Vec3 nextPos = this.position().add(this.getDeltaMovement());
         if(!level().isClientSide()) {
             if (lifeTime++ > 10 * 20) {
                 this.discard();
@@ -59,9 +60,16 @@ public class LaserEntity extends Projectile {
             HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
             if(hitResult.getType().equals(HitResult.Type.BLOCK)) {
                 onHitBlock((BlockHitResult) hitResult);
+                if (this.isRemoved()) {
+                    return;
+                }
+            }
+            if (level() instanceof ServerLevel serverLevel && !serverLevel.isPositionEntityTicking(BlockPos.containing(nextPos))) {
+                this.discard();
+                return;
             }
         }
-        this.setPos(this.position().add(this.getDeltaMovement()));
+        this.setPos(nextPos);
     }
 
     @Override
@@ -75,6 +83,11 @@ public class LaserEntity extends Projectile {
 
     @Override
     public boolean canUsePortal(boolean allowPassengers) {
+        return false;
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
         return false;
     }
 }
